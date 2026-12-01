@@ -303,7 +303,7 @@ class PresenceSimulatorManager:
         """Turn on one simulated light."""
 
         await self.hass.services.async_call(
-            "light",
+            light_entity_id.split(".", 1)[0],
             "turn_on",
             {"entity_id": light_entity_id},
             blocking=True,
@@ -318,7 +318,7 @@ class PresenceSimulatorManager:
             return
 
         await self.hass.services.async_call(
-            "light",
+            light_entity_id.split(".", 1)[0],
             "turn_off",
             {"entity_id": light_entity_id},
             blocking=True,
@@ -355,7 +355,7 @@ class PresenceSimulatorManager:
 
                     state = self.hass.states.get(light_entity_id)
 
-                    if state is None or state.state != "on":
+                    if state is not None and state.state == "off":
                         await self._async_turn_light_on(light_entity_id)
 
                         try:

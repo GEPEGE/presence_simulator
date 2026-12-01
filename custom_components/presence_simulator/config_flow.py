@@ -84,7 +84,7 @@ class PresenceSimulatorConfigFlow(
                 ): selector.TextSelector(),
                 vol.Required(CONF_LIGHTS): selector.EntitySelector(
                     selector.EntitySelectorConfig(
-                        domain="light",
+                        domain=["light", "switch"],
                         multiple=True,
                     )
                 ),
@@ -357,7 +357,7 @@ class PresenceSimulatorOptionsFlow(OptionsFlowWithReload):
                     ),
                 ): selector.EntitySelector(
                     selector.EntitySelectorConfig(
-                        domain="light",
+                        domain=["light", "switch"],
                         multiple=True,
                     )
                 ),
