@@ -4,81 +4,79 @@
     "step": {
       "user": {
         "title": "Presence Simulator",
-        "description": "Configureer de lampen die voor de aanwezigheidssimulatie worden gebruikt.",
+        "description": "Selecteer lampen en schakelaars die veilig zonder toezicht kunnen worden ingeschakeld.",
         "data": {
           "name": "Naam",
-          "lights": "Lampen"
+          "lights": "Lampen en schakelaars"
         },
         "data_description": {
-          "lights": "Selecteer de lampen die de simulator mag bedienen."
+          "lights": "Selecteer lampen en schakelaars die veilig zonder toezicht kunnen worden ingeschakeld."
         }
       }
     },
     "abort": {
       "already_configured": "Presence Simulator is al geconfigureerd."
+    },
+    "error": {
+      "no_devices_selected": "Selecteer minstens één apparaat."
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "Activiteitsvenster",
-        "description": "Kies hoe Presence Simulator bepaalt wanneer activiteit is toegestaan.",
+        "title": "Activiteitsvensters",
+        "description": "Kies het aantal dagelijkse vensters (1–10).",
         "data": {
-          "activity_window_mode": "Modus activiteitsvenster"
-        }
-      },
-      "fixed": {
-        "title": "Vast tijdvenster",
-        "description": "Configureer het dagelijkse tijdvenster waarin de aanwezigheidssimulatie mag werken.",
-        "data": {
-          "fixed_start_time": "Starttijd",
-          "fixed_end_time": "Eindtijd",
-          "fixed_weekdays": "Actieve weekdagen"
-        },
-        "data_description": {
-          "fixed_start_time": "Tijdstip waarop gesimuleerde activiteit mag beginnen.",
-          "fixed_end_time": "Tijdstip waarop gesimuleerde activiteit moet stoppen. Tijdvensters over middernacht worden ondersteund.",
-          "fixed_weekdays": "Selecteer de dagen waarop dit activiteitsvenster is ingeschakeld."
-        }
-      },
-      "sun": {
-        "title": "Venster op basis van de zon",
-        "description": "Configureer het activiteitsvenster ten opzichte van zonsopgang of zonsondergang.",
-        "data": {
-          "sun_start_event": "Startgebeurtenis",
-          "sun_start_offset_minutes": "Startverschuiving",
-          "sun_end_event": "Eindgebeurtenis",
-          "sun_end_offset_minutes": "Eindverschuiving"
-        },
-        "data_description": {
-          "sun_start_event": "Kies zonsopgang of zonsondergang als startreferentie.",
-          "sun_start_offset_minutes": "Verschuiving in minuten. Negatieve waarden beginnen vóór de geselecteerde gebeurtenis.",
-          "sun_end_event": "Kies zonsopgang of zonsondergang als eindreferentie.",
-          "sun_end_offset_minutes": "Verschuiving in minuten. Positieve waarden eindigen na de geselecteerde gebeurtenis."
+          "window_count": "Aantal vensters"
         }
       },
       "activity": {
         "title": "Simulatiegedrag",
-        "description": "Configureer de lampen en willekeurige activiteitstijden.",
         "data": {
-          "lights": "Lampen",
+          "lights": "Lampen en schakelaars",
           "min_initial_delay_minutes": "Minimale beginvertraging",
           "max_initial_delay_minutes": "Maximale beginvertraging",
           "min_on_minutes": "Minimale AAN-tijd",
           "max_on_minutes": "Maximale AAN-tijd",
           "min_off_minutes": "Minimale UIT-tijd",
           "max_off_minutes": "Maximale UIT-tijd",
-          "max_simultaneous": "Maximaal aantal gelijktijdige lampen"
+          "max_simultaneous": "Maximaal gelijktijdige apparaten"
         },
         "data_description": {
-          "lights": "Selecteer de lampen die Presence Simulator mag bedienen.",
+          "lights": "Selecteer lampen en schakelaars die veilig zonder toezicht kunnen worden ingeschakeld.",
           "min_initial_delay_minutes": "Minimale vertraging vóór de eerste mogelijke activiteit van elke lamp wanneer het venster opent.",
           "max_initial_delay_minutes": "Maximale vertraging vóór de eerste mogelijke activiteit van elke lamp wanneer het venster opent.",
           "min_on_minutes": "Minimale tijd dat een gesimuleerde lamp AAN blijft.",
           "max_on_minutes": "Maximale tijd dat een gesimuleerde lamp AAN blijft.",
           "min_off_minutes": "Minimale wachttijd voordat die lamp opnieuw actief kan worden.",
-          "max_off_minutes": "Maximale wachttijd voordat die lamp opnieuw actief kan worden.",
-          "max_simultaneous": "Maximaal aantal gesimuleerde lampen dat tegelijk AAN mag zijn."
+          "max_off_minutes": "Maximale wachttijd voordat die lamp opnieuw actief kan worden."
+        }
+      },
+      "window": {
+        "title": "Venster {index} van {count}",
+        "description": "Kies het start- en eindtype en de dagen waarop het venster begint.",
+        "data": {
+          "start_mode": "Starttype",
+          "end_mode": "Eindtype",
+          "weekdays": "Actieve weekdagen"
+        }
+      },
+      "start": {
+        "title": "Begin van venster {index}",
+        "description": "Stel de tijdgrens in. Een willekeurig bereik kan over middernacht lopen.",
+        "data": {
+          "time": "Tijd / vroegste tijd",
+          "latest": "Laatste tijd",
+          "offset": "Verschuiving (minuten)"
+        }
+      },
+      "end": {
+        "title": "Einde van venster {index}",
+        "description": "Stel de tijdgrens in. Een willekeurig bereik kan over middernacht lopen.",
+        "data": {
+          "time": "Tijd / vroegste tijd",
+          "latest": "Laatste tijd",
+          "offset": "Verschuiving (minuten)"
         }
       }
     },
@@ -86,7 +84,29 @@
       "min_on_greater_than_max": "De minimale AAN-tijd mag niet groter zijn dan de maximale AAN-tijd.",
       "min_off_greater_than_max": "De minimale UIT-tijd mag niet groter zijn dan de maximale UIT-tijd.",
       "min_initial_delay_greater_than_max": "De minimale beginvertraging mag niet groter zijn dan de maximale.",
-      "no_weekdays_selected": "Selecteer ten minste één weekdag."
+      "no_weekdays_selected": "Selecteer ten minste één weekdag.",
+      "no_devices_selected": "Selecteer minstens één apparaat."
+    }
+  },
+  "selector": {
+    "boundary_mode": {
+      "options": {
+        "fixed": "Vaste tijd",
+        "sunrise": "Zonsopgang",
+        "sunset": "Zonsondergang",
+        "random": "Willekeurige tijd"
+      }
+    },
+    "weekdays": {
+      "options": {
+        "mon": "Maandag",
+        "tue": "Dinsdag",
+        "wed": "Woensdag",
+        "thu": "Donderdag",
+        "fri": "Vrijdag",
+        "sat": "Zaterdag",
+        "sun": "Zondag"
+      }
     }
   }
 }

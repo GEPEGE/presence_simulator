@@ -6,6 +6,12 @@ Unlike history-based presence simulation, Presence Simulator generates activity 
 
 ## Features
 
+- Support for lights and switches (only select devices safe to activate unattended)
+- Up to ten activity windows, each with independent start/end modes and weekdays
+- Fixed, sunrise, sunset and random time boundaries, including ranges crossing midnight
+- Daily random boundary times remain stable across restarts
+- Overlapping windows are combined into continuous activity
+
 - Independent random activity for each light
 - Configurable minimum and maximum ON durations
 - Configurable minimum and maximum OFF durations
@@ -56,18 +62,13 @@ Settings > Devices & services > Add integration > Presence Simulator
 
 ## Configuration
 
-After adding the integration, use Configure to select:
+After adding the integration, use Configure to select the number of activity windows (1–10). For each window, choose its start and end type independently: fixed time, sunrise, sunset, or random time range. Select the weekdays on which the window starts. Configure the two boundaries, then repeat for each additional window.
 
-1. Activity window mode
-2. Fixed-time or sun-based window settings
-3. Lights
-4. Random timing ranges
-5. Maximum simultaneous lights
+Finally select lights and switches, initial delays, ON/OFF durations and the maximum simultaneous devices. These settings apply to all windows. The master switch and status sensor remain unchanged.
 
-The integration creates:
+Example: morning 06:00–08:00 and evening sunset minus 15 minutes until a random time between 23:00 and 01:00. Overnight windows belong to the weekday on which they start. Boundaries are checked once per minute.
 
-- A master simulation switch
-- A status sensor
+Existing configurations are read automatically; no removal or reinstallation is required when upgrading.
 
 ## Status
 
