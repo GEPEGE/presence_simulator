@@ -1,0 +1,71 @@
+"""Daily activity windows, including mixed and random boundaries."""
+from datetime import datetime, time, timedelta, timezone
+import hashlib
+import random
+
+from homeassistant.helpers.sun import get_astral_event_date
+from homeassistant.util import dt as dt_util
+
+from . import const as c
+
+WINDOWS = "activity_windows"
+MODES = ["fixed", "sunrise", "sunset", "random"]
+
+
+def get_windows(options):
+    """Read new windows or adapt legacy options without changing entry IDs."""
+    if WINDOWS in options:
+        return options[WINDOWS]
+    if options.get(c.CONF_ACTIVITY_WINDOW_MODE) == c.ACTIVITY_WINDOW_MODE_SUN:
+        return [{
+            "weekdays": c.DEFAULT_FIXED_WEEKDAYS,
+            "start": {"mode": options.get(c.CONF_SUN_START_EVENT, c.DEFAULT_SUN_START_EVENT),
+                      "offset": options.get(c.CONF_SUN_START_OFFSET_MINUTES, c.DEFAULT_SUN_START_OFFSET_MINUTES)},
+            "end": {"mode": options.get(c.CONF_SUN_END_EVENT, c.DEFAULT_SUN_END_EVENT),
+                    "offset": options.get(c.CONF_SUN_END_OFFSET_MINUTES, c.DEFAULT_SUN_END_OFFSET_MINUTES)},
+        }]
+    return [{
+        "weekdays": options.get(c.CONF_FIXED_WEEKDAYS, c.DEFAULT_FIXED_WEEKDAYS),
+        "start": {"mode": "fixed", "time": options.get(c.CONF_FIXED_START_TIME, c.DEFAULT_FIXED_START_TIME)},
+        "end": {"mode": "fixed", "time": options.get(c.CONF_FIXED_END_TIME, c.DEFAULT_FIXED_END_TIME)},
+    }]
+
+
+def boundary(hass, entry_id, day, index, side, spec):
+    """Resolve a boundary for its local reference date."""
+    mode = spec["mode"]
+    if mode in ("sunrise", "sunset"):
+        event = get_astral_event_date(hass, mode, day)
+        if event is None:
+            return None
+        return event + timedelta(minutes=int(spec.get("offset", 0)))
+    tz = dt_util.DEFAULT_TIME_ZONE
+    first = datetime.combine(day, time.fromisoformat(spec["time"]), tzinfo=tz)
+    if mode == "random":
+        last = datetime.combine(day, time.fromisoformat(spec["latest"]), tzinfo=tz)
+        if last < first:
+            last += timedelta(days=1)
+        seed = hashlib.sha256(f"{entry_id}:{day}:{index}:{side}".encode()).digest()
+        seconds = random.Random(seed).randint(0, int((last-first).total_seconds()))
+        first += timedelta(seconds=seconds)
+    return first.astimezone(timezone.utc)
+
+
+def active_at(hass, entry_id, windows, now):
+    """Evaluate the union of windows, including overnight reference dates."""
+    local_day = dt_util.as_local(now).date()
+    now = now.astimezone(timezone.utc)
+    for index, window in enumerate(windows):
+        for delta in (-2, -1, 0, 1):
+            day = local_day + timedelta(days=delta)
+            if c.DEFAULT_FIXED_WEEKDAYS[day.weekday()] not in window["weekdays"]:
+                continue
+            start = boundary(hass, entry_id, day, index, "start", window["start"])
+            end = boundary(hass, entry_id, day, index, "end", window["end"])
+            if start is None or end is None:
+                continue
+            if end <= start:
+                end = boundary(hass, entry_id, day + timedelta(days=1), index, "end", window["end"])
+            if end is not None and start <= now < end:
+                return True
+    return False
