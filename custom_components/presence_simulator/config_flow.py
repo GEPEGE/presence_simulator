@@ -68,7 +68,10 @@ class PresenceSimulatorConfigFlow(
     ) -> FlowResult:
         """Handle initial setup."""
 
-        if user_input is not None:
+        errors = {}
+        if user_input is not None and not user_input[CONF_LIGHTS]:
+            errors["base"] = "no_devices_selected"
+        if user_input is not None and not errors:
             await self.async_set_unique_id("presence_simulator")
             self._abort_if_unique_id_configured()
 
@@ -95,6 +98,7 @@ class PresenceSimulatorConfigFlow(
         return self.async_show_form(
             step_id="user",
             data_schema=schema,
+            errors=errors,
         )
 
     @staticmethod
@@ -232,7 +236,7 @@ class PresenceSimulatorOptionsFlow(OptionsFlowWithReload):
 
                 return self.async_create_entry(
                     title="",
-                    data=self._pending_options,
+                    data={**self.config_entry.options, **self._pending_options},
                 )
 
         original_lights = self.config_entry.data.get(CONF_LIGHTS, [])

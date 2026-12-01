@@ -136,14 +136,13 @@ class PresenceSimulatorManager:
     async def _async_turn_light_on(self, light_entity_id: str) -> None:
         """Turn on one simulated light."""
 
+        self._simulated_lights_on.add(light_entity_id)
         await self.hass.services.async_call(
             light_entity_id.split(".", 1)[0],
             "turn_on",
             {"entity_id": light_entity_id},
             blocking=True,
         )
-
-        self._simulated_lights_on.add(light_entity_id)
 
     async def _async_turn_light_off(self, light_entity_id: str) -> None:
         """Turn off one light if the simulator owns it."""
@@ -190,9 +189,8 @@ class PresenceSimulatorManager:
                     state = self.hass.states.get(light_entity_id)
 
                     if state is not None and state.state == "off":
-                        await self._async_turn_light_on(light_entity_id)
-
                         try:
+                            await self._async_turn_light_on(light_entity_id)
                             await asyncio.sleep(
                                 random.randint(min_on, max_on)
                             )
@@ -212,19 +210,21 @@ class PresenceSimulatorManager:
         except asyncio.CancelledError:
             await self._async_turn_light_off(light_entity_id)
             raise
+        except Exception:
+            _LOGGER.exception("Simulation worker failed for %s", light_entity_id)
 
     def _start_light_tasks(self) -> None:
         """Start one independent worker per configured light."""
 
         self._light_tasks = {key: task for key, task in self._light_tasks.items() if not task.done()}
-        if self._light_tasks:
-            return
-
-        self._simultaneous_limit = asyncio.Semaphore(
-            self._get_max_simultaneous()
-        )
+        if self._simultaneous_limit is None:
+            self._simultaneous_limit = asyncio.Semaphore(
+                self._get_max_simultaneous()
+            )
 
         for light_entity_id in self.light_entity_ids:
+            if light_entity_id in self._light_tasks:
+                continue
             self._light_tasks[light_entity_id] = self.hass.async_create_task(
                 self._async_light_worker(light_entity_id)
             )
@@ -248,7 +248,10 @@ class PresenceSimulatorManager:
         self._simultaneous_limit = None
 
         for light_entity_id in list(self._simulated_lights_on):
-            await self._async_turn_light_off(light_entity_id)
+            try:
+                await self._async_turn_light_off(light_entity_id)
+            except Exception:
+                _LOGGER.exception("Could not turn off simulated device %s", light_entity_id)
 
     async def _async_reevaluate_window(self) -> None:
         """Serialize window transitions and clean up at the end."""

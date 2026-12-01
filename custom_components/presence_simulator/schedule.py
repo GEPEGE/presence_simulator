@@ -51,6 +51,28 @@ def boundary(hass, entry_id, day, index, side, spec):
     return first.astimezone(timezone.utc)
 
 
+def interval(hass, entry_id, day, index, window):
+    """Resolve a window and its overnight end using its nominal boundaries."""
+    start_spec = window["start"]
+    end_spec = window["end"]
+    start = boundary(hass, entry_id, day, index, "start", start_spec)
+    if start is None:
+        return None
+    nominal_start = boundary(hass, entry_id, day, index, "start",
+        dict(start_spec, mode="fixed") if start_spec["mode"] == "random" else start_spec)
+    nominal_end = boundary(hass, entry_id, day, index, "end",
+        dict(end_spec, mode="fixed") if end_spec["mode"] == "random" else end_spec)
+    if nominal_start is None or nominal_end is None:
+        return None
+    end_day = day
+    if nominal_end <= nominal_start:
+        end_day += timedelta(days=1)
+    end = boundary(hass, entry_id, end_day, index, "end", end_spec)
+    if end is None or end <= start:
+        return None
+    return start, end
+
+
 def active_at(hass, entry_id, windows, now):
     """Evaluate the union of windows, including overnight reference dates."""
     local_day = dt_util.as_local(now).date()
@@ -60,12 +82,7 @@ def active_at(hass, entry_id, windows, now):
             day = local_day + timedelta(days=delta)
             if c.DEFAULT_FIXED_WEEKDAYS[day.weekday()] not in window["weekdays"]:
                 continue
-            start = boundary(hass, entry_id, day, index, "start", window["start"])
-            end = boundary(hass, entry_id, day, index, "end", window["end"])
-            if start is None or end is None:
-                continue
-            if end <= start:
-                end = boundary(hass, entry_id, day + timedelta(days=1), index, "end", window["end"])
-            if end is not None and start <= now < end:
+            bounds = interval(hass, entry_id, day, index, window)
+            if bounds is not None and bounds[0] <= now < bounds[1]:
                 return True
     return False
