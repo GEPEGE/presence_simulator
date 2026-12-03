@@ -19,7 +19,7 @@ from .const import (
     DEFAULT_MAX_OFF_MINUTES, DEFAULT_MAX_ON_MINUTES, DEFAULT_MAX_SIMULTANEOUS,
     DEFAULT_MIN_INITIAL_DELAY_MINUTES, DEFAULT_MIN_OFF_MINUTES, DEFAULT_MIN_ON_MINUTES,
 )
-from .schedule import active_at, get_windows
+from .schedule import active_at, get_windows, window_details
 from homeassistant.helpers import entity_registry as er
 
 _LOGGER = logging.getLogger(__name__)
@@ -86,6 +86,10 @@ class PresenceSimulatorManager:
     def is_activity_window_active(self) -> bool:
         """Return whether any configured window is active."""
         return active_at(self.hass, self.entry.entry_id, self._windows, dt_util.utcnow())
+
+    def get_window_details(self) -> dict:
+        """Expose calculated schedule boundaries for the status sensor."""
+        return window_details(self.hass, self.entry.entry_id, self._windows, dt_util.utcnow())
 
     def _get_initial_delay_options(self) -> tuple[int, int]:
         """Return initial delay range in seconds."""

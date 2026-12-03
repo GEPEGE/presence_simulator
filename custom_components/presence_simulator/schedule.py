@@ -86,3 +86,37 @@ def active_at(hass, entry_id, windows, now):
             if bounds is not None and bounds[0] <= now < bounds[1]:
                 return True
     return False
+
+
+def window_details(hass, entry_id, windows, now):
+    """Return current and next continuous periods in local ISO format."""
+    local_day = dt_util.as_local(now).date()
+    now = now.astimezone(timezone.utc)
+    periods = []
+    # Include previous overnight windows and at least one full weekday cycle.
+    for index, window in enumerate(windows):
+        for delta in range(-2, 15):
+            day = local_day + timedelta(days=delta)
+            if c.DEFAULT_FIXED_WEEKDAYS[day.weekday()] not in window["weekdays"]:
+                continue
+            bounds = interval(hass, entry_id, day, index, window)
+            if bounds is not None:
+                periods.append(bounds)
+    merged = []
+    for start, end in sorted(periods):
+        if merged and start <= merged[-1][1]:
+            merged[-1] = (merged[-1][0], max(end, merged[-1][1]))
+        else:
+            merged.append((start, end))
+    current = next((p for p in merged if p[0] <= now < p[1]), None)
+    upcoming = next((p for p in merged if p[0] > now), None)
+
+    def format_boundary(period, index):
+        return dt_util.as_local(period[index]).isoformat() if period else None
+
+    return {
+        "current_window_start": format_boundary(current, 0),
+        "current_window_end": format_boundary(current, 1),
+        "next_window_start": format_boundary(upcoming, 0),
+        "next_window_end": format_boundary(upcoming, 1),
+    }
