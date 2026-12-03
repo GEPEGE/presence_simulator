@@ -1,6 +1,7 @@
 {
   "domain": "presence_simulator",
   "name": "Presence Simulator",
+  "categories": ["helpers"],
   "codeowners": [],
   "config_flow": true,
   "documentation": "https://github.com/GEPEGE/presence_simulator",
