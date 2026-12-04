@@ -1,4 +1,4 @@
-"""Constants for Presence Simulator."""
+"""Constants for Phantom Presence."""
 
 DOMAIN = "presence_simulator"
 

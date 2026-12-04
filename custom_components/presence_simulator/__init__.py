@@ -1,4 +1,4 @@
-"""Presence Simulator integration."""
+"""Phantom Presence integration."""
 
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ async def async_setup_entry(
     hass: HomeAssistant,
     entry: ConfigEntry,
 ) -> bool:
-    """Set up Presence Simulator from a config entry."""
+    """Set up Phantom Presence from a config entry."""
 
     hass.data.setdefault(DOMAIN, {})
 
@@ -42,7 +42,7 @@ async def async_unload_entry(
     hass: HomeAssistant,
     entry: ConfigEntry,
 ) -> bool:
-    """Unload Presence Simulator config entry."""
+    """Unload Phantom Presence config entry."""
 
     manager: PresenceSimulatorManager = hass.data[DOMAIN][entry.entry_id]["manager"]
 

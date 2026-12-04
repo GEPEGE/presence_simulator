@@ -1,4 +1,4 @@
-"""Diagnostics support for Presence Simulator."""
+"""Diagnostics support for Phantom Presence."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""Switch platform for Presence Simulator."""
+"""Switch platform for Phantom Presence."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ async def async_setup_entry(
     entry: ConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
-    """Set up the Presence Simulator switch."""
+    """Set up the Phantom Presence switch."""
 
     manager: PresenceSimulatorManager = hass.data[DOMAIN][entry.entry_id]["manager"]
 
@@ -25,7 +25,7 @@ async def async_setup_entry(
 
 
 class PresenceSimulatorSwitch(SwitchEntity, RestoreEntity):
-    """Master switch for Presence Simulator."""
+    """Master switch for Phantom Presence."""
 
     _attr_has_entity_name = True
     _attr_name = None
@@ -46,8 +46,8 @@ class PresenceSimulatorSwitch(SwitchEntity, RestoreEntity):
                 (DOMAIN, entry.entry_id),
             },
             "name": entry.title,
-            "manufacturer": "Presence Simulator",
-            "model": "Presence Simulator",
+            "manufacturer": "Phantom Presence",
+            "model": "Phantom Presence",
         }
 
     @property

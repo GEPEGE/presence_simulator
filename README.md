@@ -1,8 +1,10 @@
-# Presence Simulator
+# Phantom Presence
 
-Presence Simulator is a custom integration for Home Assistant that simulates realistic occupancy by randomly controlling selected lights and switches during configurable activity windows.
+Formerly known as **Presence Simulator**. The project was renamed in v1.1.1 to distinguish it from other presence simulation integrations. Existing installations, configurations, entity IDs and repository links are unchanged.
 
-Unlike history-based presence simulation, Presence Simulator generates activity dynamically and independently for each configured device.
+Phantom Presence is a custom integration for Home Assistant that simulates realistic occupancy by randomly controlling selected lights and switches during configurable activity windows.
+
+Unlike history-based presence simulation, Phantom Presence generates activity dynamically and independently for each configured device.
 
 ## Features
 
@@ -38,13 +40,13 @@ Each selected light operates independently, producing natural overlapping activi
 
 ### HACS
 
-Presence Simulator is available through HACS.
+Phantom Presence is available through HACS.
 
 [![Open in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=GEPEGE&repository=presence_simulator&category=integration)
 
 Open the integration using the link above, install it, and restart Home Assistant.
 
-Then go to Settings → Devices & services → Add integration and search for Presence Simulator.
+Then go to Settings → Devices & services → Add integration and search for Phantom Presence.
 
 ### Manual installation
 
@@ -58,7 +60,7 @@ into your Home Assistant:
 
 Restart Home Assistant, then go to:
 
-Settings > Devices & services > Add integration > Presence Simulator
+Settings > Devices & services > Add integration > Phantom Presence
 
 ## Configuration
 
@@ -72,15 +74,15 @@ Existing configurations are read automatically; no removal or reinstallation is 
 
 ## Status
 
-Presence Simulator is publicly available through HACS. Feedback, bug reports and contributions are welcome.
+Phantom Presence is publicly available through HACS. Feedback, bug reports and contributions are welcome.
 
 ## Disclaimer
 
 This project is a vibe-coded initiative. I am not a professional developer, and this integration was built primarily through experimentation, testing, and AI-assisted development.
-I created Presence Simulator because I missed the simple and effective presence simulation functionality I previously had with eedomus and could not find exactly the same experience in Home Assistant.
+I created Phantom Presence because I missed the simple and effective presence simulation functionality I previously had with eedomus and could not find exactly the same experience in Home Assistant.
 It started as a solution for my own home, but since it may be useful to others looking for the same functionality, I decided to share it with the Home Assistant community.
 Please keep in mind that this is an independent community project. Use it at your own risk, and feel free to report issues, suggest improvements, or contribute fixes.
 
 ## License
 
-Presence Simulator is open-source software released under the MIT License. See the [LICENSE](LICENSE) file for details.
+Phantom Presence is open-source software released under the MIT License. See the [LICENSE](LICENSE) file for details.

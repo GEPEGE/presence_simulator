@@ -1,4 +1,4 @@
-"""Runtime manager for Presence Simulator."""
+"""Runtime manager for Phantom Presence."""
 
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ _LOGGER = logging.getLogger(__name__)
 
 
 class PresenceSimulatorManager:
-    """Manage runtime state for one Presence Simulator config entry."""
+    """Manage runtime state for one Phantom Presence config entry."""
 
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
         """Initialize the manager."""
