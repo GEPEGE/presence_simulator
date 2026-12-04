@@ -1,9 +1,9 @@
 {
-  "title": "Presence Simulator",
+  "title": "Phantom Presence",
   "config": {
     "step": {
       "user": {
-        "title": "Presence Simulator",
+        "title": "Phantom Presence",
         "description": "Selecciona luces e interruptores que se puedan activar sin supervisión.",
         "data": {
           "name": "Nombre",
@@ -15,7 +15,7 @@
       }
     },
     "abort": {
-      "already_configured": "Presence Simulator ya está configurado."
+      "already_configured": "Phantom Presence ya está configurado."
     },
     "error": {
       "no_devices_selected": "Selecciona al menos un dispositivo."

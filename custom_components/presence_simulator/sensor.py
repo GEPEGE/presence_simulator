@@ -1,4 +1,4 @@
-"""Sensor platform for Presence Simulator."""
+"""Sensor platform for Phantom Presence."""
 
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ async def async_setup_entry(
     entry: ConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
-    """Set up Presence Simulator sensors."""
+    """Set up Phantom Presence sensors."""
 
     manager: PresenceSimulatorManager = hass.data[DOMAIN][entry.entry_id]["manager"]
 
@@ -38,7 +38,7 @@ async def async_setup_entry(
 
 
 class PresenceSimulatorStatusSensor(SensorEntity):
-    """Status sensor for Presence Simulator."""
+    """Status sensor for Phantom Presence."""
 
     _attr_has_entity_name = True
     _attr_name = "Status"
@@ -62,8 +62,8 @@ class PresenceSimulatorStatusSensor(SensorEntity):
                 (DOMAIN, entry.entry_id),
             },
             "name": entry.title,
-            "manufacturer": "Presence Simulator",
-            "model": "Presence Simulator",
+            "manufacturer": "Phantom Presence",
+            "model": "Phantom Presence",
         }
 
     async def async_added_to_hass(self) -> None:

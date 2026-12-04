@@ -1,9 +1,9 @@
 {
-  "title": "Presence Simulator",
+  "title": "Phantom Presence",
   "config": {
     "step": {
       "user": {
-        "title": "Presence Simulator",
+        "title": "Phantom Presence",
         "description": "Selecteer lampen en schakelaars die veilig zonder toezicht kunnen worden ingeschakeld.",
         "data": {
           "name": "Naam",
@@ -15,7 +15,7 @@
       }
     },
     "abort": {
-      "already_configured": "Presence Simulator is al geconfigureerd."
+      "already_configured": "Phantom Presence is al geconfigureerd."
     },
     "error": {
       "no_devices_selected": "Selecteer minstens één apparaat."

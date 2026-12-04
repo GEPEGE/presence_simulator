@@ -1,9 +1,9 @@
 {
-  "title": "Presence Simulator",
+  "title": "Phantom Presence",
   "config": {
     "step": {
       "user": {
-        "title": "Presence Simulator",
+        "title": "Phantom Presence",
         "description": "Select lights and switches safe to activate unattended.",
         "data": {
           "name": "Name",
@@ -15,7 +15,7 @@
       }
     },
     "abort": {
-      "already_configured": "Presence Simulator is already configured."
+      "already_configured": "Phantom Presence is already configured."
     },
     "error": {
       "no_devices_selected": "Select at least one device."

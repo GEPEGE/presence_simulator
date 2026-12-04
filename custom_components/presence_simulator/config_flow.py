@@ -1,4 +1,4 @@
-"""Config flow for Presence Simulator."""
+"""Config flow for Phantom Presence."""
 
 from __future__ import annotations
 
@@ -58,7 +58,7 @@ class PresenceSimulatorConfigFlow(
     config_entries.ConfigFlow,
     domain=DOMAIN,
 ):
-    """Handle a config flow for Presence Simulator."""
+    """Handle a config flow for Phantom Presence."""
 
     VERSION = 1
 
@@ -84,7 +84,7 @@ class PresenceSimulatorConfigFlow(
             {
                 vol.Required(
                     CONF_NAME,
-                    default="Presence Simulator",
+                    default="Phantom Presence",
                 ): selector.TextSelector(),
                 vol.Required(CONF_LIGHTS): selector.EntitySelector(
                     selector.EntitySelectorConfig(
@@ -111,7 +111,7 @@ class PresenceSimulatorConfigFlow(
 
 
 class PresenceSimulatorOptionsFlow(OptionsFlowWithReload):
-    """Handle Presence Simulator options."""
+    """Handle Phantom Presence options."""
 
     def __init__(self) -> None:
         """Initialize the options flow."""
