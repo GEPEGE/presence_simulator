@@ -6,64 +6,24 @@ import asyncio
 import logging
 import random
 from collections.abc import Callable
-from datetime import datetime, time, timedelta
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers.event import (
-    async_track_sunrise,
-    async_track_sunset,
-    async_track_time_change,
-)
+from homeassistant.helpers.event import async_track_time_change
 from homeassistant.util import dt as dt_util
 
 from .const import (
-    ACTIVITY_WINDOW_MODE_SUN,
-    CONF_ACTIVITY_WINDOW_MODE,
-    CONF_FIXED_END_TIME,
-    CONF_FIXED_START_TIME,
-    CONF_FIXED_WEEKDAYS,
-    CONF_LIGHTS,
-    CONF_MAX_INITIAL_DELAY_MINUTES,
-    CONF_MAX_OFF_MINUTES,
-    CONF_MAX_ON_MINUTES,
-    CONF_MAX_SIMULTANEOUS,
-    CONF_MIN_INITIAL_DELAY_MINUTES,
-    CONF_MIN_OFF_MINUTES,
-    CONF_MIN_ON_MINUTES,
-    CONF_SUN_END_EVENT,
-    CONF_SUN_END_OFFSET_MINUTES,
-    CONF_SUN_START_EVENT,
-    CONF_SUN_START_OFFSET_MINUTES,
-    DEFAULT_ACTIVITY_WINDOW_MODE,
-    DEFAULT_FIXED_END_TIME,
-    DEFAULT_FIXED_START_TIME,
-    DEFAULT_FIXED_WEEKDAYS,
-    DEFAULT_MAX_INITIAL_DELAY_MINUTES,
-    DEFAULT_MAX_OFF_MINUTES,
-    DEFAULT_MAX_ON_MINUTES,
-    DEFAULT_MAX_SIMULTANEOUS,
-    DEFAULT_MIN_INITIAL_DELAY_MINUTES,
-    DEFAULT_MIN_OFF_MINUTES,
-    DEFAULT_MIN_ON_MINUTES,
-    DEFAULT_SUN_END_EVENT,
-    DEFAULT_SUN_END_OFFSET_MINUTES,
-    DEFAULT_SUN_START_EVENT,
-    DEFAULT_SUN_START_OFFSET_MINUTES,
-    SUN_EVENT_SUNRISE,
+    CONF_LIGHTS, CONF_MAX_INITIAL_DELAY_MINUTES, CONF_MAX_OFF_MINUTES,
+    CONF_MAX_ON_MINUTES, CONF_MAX_SIMULTANEOUS, CONF_MIN_INITIAL_DELAY_MINUTES,
+    CONF_MIN_OFF_MINUTES, CONF_MIN_ON_MINUTES, DEFAULT_MAX_INITIAL_DELAY_MINUTES,
+    DEFAULT_MAX_OFF_MINUTES, DEFAULT_MAX_ON_MINUTES, DEFAULT_MAX_SIMULTANEOUS,
+    DEFAULT_MIN_INITIAL_DELAY_MINUTES, DEFAULT_MIN_OFF_MINUTES, DEFAULT_MIN_ON_MINUTES,
 )
+from .schedule import active_at, get_windows, window_details
+from homeassistant.helpers import entity_registry as er
 
 _LOGGER = logging.getLogger(__name__)
 
-WEEKDAY_MAP = {
-    0: "mon",
-    1: "tue",
-    2: "wed",
-    3: "thu",
-    4: "fri",
-    5: "sat",
-    6: "sun",
-}
 
 
 class PresenceSimulatorManager:
@@ -81,6 +41,14 @@ class PresenceSimulatorManager:
             self.entry.data[CONF_LIGHTS],
         )
 
+        registry = er.async_get(hass)
+        own_switch = registry.async_get_entity_id("switch", "presence_simulator", f"{entry.entry_id}_simulation")
+        self.light_entity_ids = list(dict.fromkeys(
+            entity_id for entity_id in self.light_entity_ids
+            if entity_id != own_switch and entity_id.split(".", 1)[0] in ("light", "switch")
+        ))
+        self._windows = get_windows(entry.options)
+        self._window_lock = asyncio.Lock()
         self._window_listeners: list[Callable[[], None]] = []
         self._state_listeners: list[Callable[[], None]] = []
 
@@ -112,146 +80,16 @@ class PresenceSimulatorManager:
             listener()
 
     def _get_window_mode(self) -> str:
-        """Return the configured activity window mode."""
-
-        return self.entry.options.get(
-            CONF_ACTIVITY_WINDOW_MODE,
-            DEFAULT_ACTIVITY_WINDOW_MODE,
-        )
-
-    def _parse_time(self, value: str) -> time:
-        """Convert HH:MM[:SS] into a time object."""
-
-        return time.fromisoformat(value)
-
-    def _is_fixed_window_active(self) -> bool:
-        """Return true if current time is inside the fixed activity window."""
-
-        options = self.entry.options
-
-        start = self._parse_time(
-            options.get(
-                CONF_FIXED_START_TIME,
-                DEFAULT_FIXED_START_TIME,
-            )
-        )
-        end = self._parse_time(
-            options.get(
-                CONF_FIXED_END_TIME,
-                DEFAULT_FIXED_END_TIME,
-            )
-        )
-        weekdays = options.get(
-            CONF_FIXED_WEEKDAYS,
-            DEFAULT_FIXED_WEEKDAYS,
-        )
-
-        now = dt_util.now()
-        current_time = now.time().replace(tzinfo=None)
-
-        if start == end:
-            return WEEKDAY_MAP[now.weekday()] in weekdays
-
-        if start < end:
-            return (
-                WEEKDAY_MAP[now.weekday()] in weekdays
-                and start <= current_time < end
-            )
-
-        if current_time >= start:
-            return WEEKDAY_MAP[now.weekday()] in weekdays
-
-        if current_time < end:
-            previous_day = (now.weekday() - 1) % 7
-            return WEEKDAY_MAP[previous_day] in weekdays
-
-        return False
-
-    def _get_next_sun_event(
-        self,
-        event_name: str,
-        offset_minutes: int,
-    ) -> datetime | None:
-        """Return next configured sunrise/sunset including offset."""
-
-        sun_state = self.hass.states.get("sun.sun")
-
-        if sun_state is None:
-            return None
-
-        attribute = (
-            "next_rising"
-            if event_name == SUN_EVENT_SUNRISE
-            else "next_setting"
-        )
-
-        value = sun_state.attributes.get(attribute)
-
-        if value is None:
-            return None
-
-        event_time = dt_util.parse_datetime(value)
-
-        if event_time is None:
-            return None
-
-        return event_time + timedelta(minutes=offset_minutes)
-
-    def _is_sun_window_active(self) -> bool:
-        """Return true if current time is inside the sun-based window."""
-
-        options = self.entry.options
-        now = dt_util.utcnow()
-
-        start_event = options.get(
-            CONF_SUN_START_EVENT,
-            DEFAULT_SUN_START_EVENT,
-        )
-        start_offset = int(
-            options.get(
-                CONF_SUN_START_OFFSET_MINUTES,
-                DEFAULT_SUN_START_OFFSET_MINUTES,
-            )
-        )
-
-        end_event = options.get(
-            CONF_SUN_END_EVENT,
-            DEFAULT_SUN_END_EVENT,
-        )
-        end_offset = int(
-            options.get(
-                CONF_SUN_END_OFFSET_MINUTES,
-                DEFAULT_SUN_END_OFFSET_MINUTES,
-            )
-        )
-
-        next_start = self._get_next_sun_event(
-            start_event,
-            start_offset,
-        )
-        next_end = self._get_next_sun_event(
-            end_event,
-            end_offset,
-        )
-
-        if next_start is None or next_end is None:
-            return False
-
-        while next_start <= now:
-            next_start += timedelta(days=1)
-
-        while next_end <= now:
-            next_end += timedelta(days=1)
-
-        return next_end < next_start
+        """Return the window mode for existing diagnostic consumers."""
+        return "multiple" if len(self._windows) > 1 else "independent"
 
     def is_activity_window_active(self) -> bool:
-        """Return true if the configured activity window is active."""
+        """Return whether any configured window is active."""
+        return active_at(self.hass, self.entry.entry_id, self._windows, dt_util.utcnow())
 
-        if self._get_window_mode() == ACTIVITY_WINDOW_MODE_SUN:
-            return self._is_sun_window_active()
-
-        return self._is_fixed_window_active()
+    def get_window_details(self) -> dict:
+        """Expose calculated schedule boundaries for the status sensor."""
+        return window_details(self.hass, self.entry.entry_id, self._windows, dt_util.utcnow())
 
     def _get_initial_delay_options(self) -> tuple[int, int]:
         """Return initial delay range in seconds."""
@@ -302,14 +140,13 @@ class PresenceSimulatorManager:
     async def _async_turn_light_on(self, light_entity_id: str) -> None:
         """Turn on one simulated light."""
 
+        self._simulated_lights_on.add(light_entity_id)
         await self.hass.services.async_call(
-            "light",
+            light_entity_id.split(".", 1)[0],
             "turn_on",
             {"entity_id": light_entity_id},
             blocking=True,
         )
-
-        self._simulated_lights_on.add(light_entity_id)
 
     async def _async_turn_light_off(self, light_entity_id: str) -> None:
         """Turn off one light if the simulator owns it."""
@@ -318,7 +155,7 @@ class PresenceSimulatorManager:
             return
 
         await self.hass.services.async_call(
-            "light",
+            light_entity_id.split(".", 1)[0],
             "turn_off",
             {"entity_id": light_entity_id},
             blocking=True,
@@ -355,10 +192,9 @@ class PresenceSimulatorManager:
 
                     state = self.hass.states.get(light_entity_id)
 
-                    if state is None or state.state != "on":
-                        await self._async_turn_light_on(light_entity_id)
-
+                    if state is not None and state.state == "off":
                         try:
+                            await self._async_turn_light_on(light_entity_id)
                             await asyncio.sleep(
                                 random.randint(min_on, max_on)
                             )
@@ -378,18 +214,21 @@ class PresenceSimulatorManager:
         except asyncio.CancelledError:
             await self._async_turn_light_off(light_entity_id)
             raise
+        except Exception:
+            _LOGGER.exception("Simulation worker failed for %s", light_entity_id)
 
     def _start_light_tasks(self) -> None:
         """Start one independent worker per configured light."""
 
-        if self._light_tasks:
-            return
-
-        self._simultaneous_limit = asyncio.Semaphore(
-            self._get_max_simultaneous()
-        )
+        self._light_tasks = {key: task for key, task in self._light_tasks.items() if not task.done()}
+        if self._simultaneous_limit is None:
+            self._simultaneous_limit = asyncio.Semaphore(
+                self._get_max_simultaneous()
+            )
 
         for light_entity_id in self.light_entity_ids:
+            if light_entity_id in self._light_tasks:
+                continue
             self._light_tasks[light_entity_id] = self.hass.async_create_task(
                 self._async_light_worker(light_entity_id)
             )
@@ -413,21 +252,19 @@ class PresenceSimulatorManager:
         self._simultaneous_limit = None
 
         for light_entity_id in list(self._simulated_lights_on):
-            await self._async_turn_light_off(light_entity_id)
+            try:
+                await self._async_turn_light_off(light_entity_id)
+            except Exception:
+                _LOGGER.exception("Could not turn off simulated device %s", light_entity_id)
 
     async def _async_reevaluate_window(self) -> None:
-        """Start or stop simulated activity when the window changes."""
-
-        if not self.is_running:
+        """Serialize window transitions and clean up at the end."""
+        async with self._window_lock:
+            if self.is_running and self.is_activity_window_active():
+                self._start_light_tasks()
+            else:
+                await self._async_cancel_light_tasks()
             self._notify_state_listeners()
-            return
-
-        if self.is_activity_window_active():
-            self._start_light_tasks()
-        else:
-            await self._async_cancel_light_tasks()
-
-        self._notify_state_listeners()
 
     @callback
     def _window_event_callback(self, *_) -> None:
@@ -446,100 +283,11 @@ class PresenceSimulatorManager:
         self._window_listeners.clear()
 
     def _setup_window_listeners(self) -> None:
-        """Register listeners for the configured window mode."""
-
+        """Check boundaries every minute to support arbitrary random times."""
         self._remove_window_listeners()
-
-        options = self.entry.options
-
-        if self._get_window_mode() == ACTIVITY_WINDOW_MODE_SUN:
-            start_event = options.get(
-                CONF_SUN_START_EVENT,
-                DEFAULT_SUN_START_EVENT,
-            )
-            start_offset = timedelta(
-                minutes=int(
-                    options.get(
-                        CONF_SUN_START_OFFSET_MINUTES,
-                        DEFAULT_SUN_START_OFFSET_MINUTES,
-                    )
-                )
-            )
-
-            end_event = options.get(
-                CONF_SUN_END_EVENT,
-                DEFAULT_SUN_END_EVENT,
-            )
-            end_offset = timedelta(
-                minutes=int(
-                    options.get(
-                        CONF_SUN_END_OFFSET_MINUTES,
-                        DEFAULT_SUN_END_OFFSET_MINUTES,
-                    )
-                )
-            )
-
-            start_tracker = (
-                async_track_sunrise
-                if start_event == SUN_EVENT_SUNRISE
-                else async_track_sunset
-            )
-
-            end_tracker = (
-                async_track_sunrise
-                if end_event == SUN_EVENT_SUNRISE
-                else async_track_sunset
-            )
-
-            self._window_listeners.append(
-                start_tracker(
-                    self.hass,
-                    self._window_event_callback,
-                    offset=start_offset,
-                )
-            )
-
-            self._window_listeners.append(
-                end_tracker(
-                    self.hass,
-                    self._window_event_callback,
-                    offset=end_offset,
-                )
-            )
-
-        else:
-            start = self._parse_time(
-                options.get(
-                    CONF_FIXED_START_TIME,
-                    DEFAULT_FIXED_START_TIME,
-                )
-            )
-            end = self._parse_time(
-                options.get(
-                    CONF_FIXED_END_TIME,
-                    DEFAULT_FIXED_END_TIME,
-                )
-            )
-
-            self._window_listeners.append(
-                async_track_time_change(
-                    self.hass,
-                    self._window_event_callback,
-                    hour=start.hour,
-                    minute=start.minute,
-                    second=start.second,
-                )
-            )
-
-            self._window_listeners.append(
-                async_track_time_change(
-                    self.hass,
-                    self._window_event_callback,
-                    hour=end.hour,
-                    minute=end.minute,
-                    second=end.second,
-                )
-            )
+        self._window_listeners.append(async_track_time_change(
+            self.hass, self._window_event_callback, second=0
+        ))
 
     async def async_start(self) -> None:
         """Start the simulator."""
@@ -562,6 +310,7 @@ class PresenceSimulatorManager:
         self.is_running = False
 
         self._remove_window_listeners()
-        await self._async_cancel_light_tasks()
+        async with self._window_lock:
+            await self._async_cancel_light_tasks()
 
         self._notify_state_listeners()

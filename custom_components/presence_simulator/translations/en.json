@@ -4,81 +4,79 @@
     "step": {
       "user": {
         "title": "Presence Simulator",
-        "description": "Configure the lights used for presence simulation.",
+        "description": "Select lights and switches safe to activate unattended.",
         "data": {
           "name": "Name",
-          "lights": "Lights"
+          "lights": "Lights and switches"
         },
         "data_description": {
-          "lights": "Select the lights that may be controlled by the simulator."
+          "lights": "Select lights and switches safe to activate unattended."
         }
       }
     },
     "abort": {
       "already_configured": "Presence Simulator is already configured."
+    },
+    "error": {
+      "no_devices_selected": "Select at least one device."
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "Activity window",
-        "description": "Choose how Presence Simulator determines when activity is allowed.",
+        "title": "Activity windows",
+        "description": "Choose the number of daily activity windows (1–10).",
         "data": {
-          "activity_window_mode": "Activity window mode"
-        }
-      },
-      "fixed": {
-        "title": "Fixed time window",
-        "description": "Configure the daily time window in which presence simulation may run.",
-        "data": {
-          "fixed_start_time": "Start time",
-          "fixed_end_time": "End time",
-          "fixed_weekdays": "Active weekdays"
-        },
-        "data_description": {
-          "fixed_start_time": "Time when simulated activity may begin.",
-          "fixed_end_time": "Time when simulated activity must stop. Overnight ranges are supported.",
-          "fixed_weekdays": "Select the days on which this activity window is enabled."
-        }
-      },
-      "sun": {
-        "title": "Sun-based window",
-        "description": "Configure the activity window relative to sunrise or sunset.",
-        "data": {
-          "sun_start_event": "Start event",
-          "sun_start_offset_minutes": "Start offset",
-          "sun_end_event": "End event",
-          "sun_end_offset_minutes": "End offset"
-        },
-        "data_description": {
-          "sun_start_event": "Choose sunrise or sunset as the start reference.",
-          "sun_start_offset_minutes": "Offset in minutes. Negative values start before the selected event.",
-          "sun_end_event": "Choose sunrise or sunset as the end reference.",
-          "sun_end_offset_minutes": "Offset in minutes. Positive values end after the selected event."
+          "window_count": "Number of windows"
         }
       },
       "activity": {
         "title": "Simulation behaviour",
-        "description": "Configure the lights and random activity timings.",
         "data": {
-          "lights": "Lights",
+          "lights": "Lights and switches",
           "min_initial_delay_minutes": "Minimum initial delay",
           "max_initial_delay_minutes": "Maximum initial delay",
           "min_on_minutes": "Minimum ON time",
           "max_on_minutes": "Maximum ON time",
           "min_off_minutes": "Minimum OFF time",
           "max_off_minutes": "Maximum OFF time",
-          "max_simultaneous": "Maximum simultaneous lights"
+          "max_simultaneous": "Maximum simultaneous devices"
         },
         "data_description": {
-          "lights": "Select the lights that may be controlled by Presence Simulator.",
+          "lights": "Select lights and switches safe to activate unattended.",
           "min_initial_delay_minutes": "Minimum delay before each light's first possible activity when the window opens.",
           "max_initial_delay_minutes": "Maximum delay before each light's first possible activity when the window opens.",
           "min_on_minutes": "Minimum time a simulated light remains ON.",
           "max_on_minutes": "Maximum time a simulated light remains ON.",
           "min_off_minutes": "Minimum waiting time before that light may become active again.",
-          "max_off_minutes": "Maximum waiting time before that light may become active again.",
-          "max_simultaneous": "Maximum number of simulated lights that may be ON at the same time."
+          "max_off_minutes": "Maximum waiting time before that light may become active again."
+        }
+      },
+      "window": {
+        "title": "Window {index} of {count}",
+        "description": "Choose the start and end types and the days on which the window starts.",
+        "data": {
+          "start_mode": "Start type",
+          "end_mode": "End type",
+          "weekdays": "Active weekdays"
+        }
+      },
+      "start": {
+        "title": "Start of window {index}",
+        "description": "Configure the boundary. A random range may cross midnight.",
+        "data": {
+          "time": "Time / earliest time",
+          "latest": "Latest time",
+          "offset": "Offset (minutes)"
+        }
+      },
+      "end": {
+        "title": "End of window {index}",
+        "description": "Configure the boundary. A random range may cross midnight.",
+        "data": {
+          "time": "Time / earliest time",
+          "latest": "Latest time",
+          "offset": "Offset (minutes)"
         }
       }
     },
@@ -86,7 +84,29 @@
       "min_on_greater_than_max": "Minimum ON time cannot be greater than maximum ON time.",
       "min_off_greater_than_max": "Minimum OFF time cannot be greater than maximum OFF time.",
       "min_initial_delay_greater_than_max": "Minimum initial delay cannot be greater than maximum initial delay.",
-      "no_weekdays_selected": "Select at least one weekday."
+      "no_weekdays_selected": "Select at least one weekday.",
+      "no_devices_selected": "Select at least one device."
+    }
+  },
+  "selector": {
+    "boundary_mode": {
+      "options": {
+        "fixed": "Fixed time",
+        "sunrise": "Sunrise",
+        "sunset": "Sunset",
+        "random": "Random time"
+      }
+    },
+    "weekdays": {
+      "options": {
+        "mon": "Monday",
+        "tue": "Tuesday",
+        "wed": "Wednesday",
+        "thu": "Thursday",
+        "fri": "Friday",
+        "sat": "Saturday",
+        "sun": "Sunday"
+      }
     }
   }
 }

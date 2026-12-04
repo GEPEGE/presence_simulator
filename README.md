@@ -1,24 +1,26 @@
 # Presence Simulator
 
-Presence Simulator is a custom integration for Home Assistant that simulates realistic occupancy by randomly controlling selected lights during configurable activity windows.
+Presence Simulator is a custom integration for Home Assistant that simulates realistic occupancy by randomly controlling selected lights and switches during configurable activity windows.
 
-Unlike history-based presence simulation, Presence Simulator generates activity dynamically and independently for each configured light.
+Unlike history-based presence simulation, Presence Simulator generates activity dynamically and independently for each configured device.
 
 ## Features
 
-- Independent random activity for each light
-- Configurable minimum and maximum ON durations
-- Configurable minimum and maximum OFF durations
+- Independent random activity for each selected light or switch
+- Configurable minimum and maximum ON and OFF durations
 - Random initial delay when an activity window opens
-- Configurable maximum number of simultaneous lights
-- Fixed-time activity windows
-- Sun-based activity windows using sunrise or sunset with offsets
-- Overnight fixed-time windows
-- Configurable active weekdays
+- Configurable maximum number of simultaneous devices
+- Up to ten activity windows, each with independent start and end conditions
+- Fixed times, sunrise or sunset with offsets, and random time ranges
+- Overnight windows and active weekdays per window
+- Overlapping windows are combined into continuous activity
+- Daily random boundary times remain stable across restarts
 - Automatic cleanup when simulation stops or the activity window closes
-- Does not turn off lights that were already ON before the simulator attempted to use them
+- Protects devices that were already ON before the simulator attempted to use them
 - Restores the master simulation switch after a Home Assistant restart
-- Status sensor showing whether the simulator is disabled, waiting, or active
+- Status sensor showing whether the simulator is disabled, waiting, or active, with calculated current and next window boundaries
+
+Only select devices safe to activate unattended, such as lights and switches controlling lamps.
 
 ## Example
 
@@ -36,7 +38,11 @@ Each selected light operates independently, producing natural overlapping activi
 
 ### HACS
 
-Presence Simulator is available through HACS. Open HACS, search for Presence Simulator, install the integration, and restart Home Assistant.
+Presence Simulator is available through HACS.
+
+[![Open in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=GEPEGE&repository=presence_simulator&category=integration)
+
+Open the integration using the link above, install it, and restart Home Assistant.
 
 Then go to Settings → Devices & services → Add integration and search for Presence Simulator.
 
@@ -44,11 +50,11 @@ Then go to Settings → Devices & services → Add integration and search for Pr
 
 Copy:
 
-custom_components/presence_simulator
+`custom_components/presence_simulator`
 
 into your Home Assistant:
 
-/config/custom_components/
+`/config/custom_components/`
 
 Restart Home Assistant, then go to:
 
@@ -56,22 +62,17 @@ Settings > Devices & services > Add integration > Presence Simulator
 
 ## Configuration
 
-After adding the integration, use Configure to select:
+After adding the integration, use Configure to select the number of activity windows (1–10). For each window, choose its start and end type independently: fixed time, sunrise, sunset, or random time range. Select the weekdays on which the window starts. Configure the two boundaries, then repeat for each additional window.
 
-1. Activity window mode
-2. Fixed-time or sun-based window settings
-3. Lights
-4. Random timing ranges
-5. Maximum simultaneous lights
+Finally select lights and switches, initial delays, ON/OFF durations and the maximum simultaneous devices. These settings apply to all windows. The master switch and status sensor retain their existing entity IDs. The status sensor also exposes the calculated current and next activity periods through four attributes: `current_window_start`, `current_window_end`, `next_window_start`, and `next_window_end`. Times include the local date and UTC offset.
 
-The integration creates:
+Example: morning 06:00–08:00 and evening sunset minus 15 minutes until a random time between 23:00 and 01:00. Overnight windows belong to the weekday on which they start. Boundaries are checked once per minute.
 
-- A master simulation switch
-- A status sensor
+Existing configurations are read automatically; no removal or reinstallation is required when upgrading.
 
 ## Status
 
-This project is currently under active development.
+Presence Simulator is publicly available through HACS. Feedback, bug reports and contributions are welcome.
 
 ## Disclaimer
 
@@ -82,4 +83,4 @@ Please keep in mind that this is an independent community project. Use it at you
 
 ## License
 
-Presence Simulator is open-source software released under the MIT License. See the LICENSE file for details.
+Presence Simulator is open-source software released under the MIT License. See the [LICENSE](LICENSE) file for details.

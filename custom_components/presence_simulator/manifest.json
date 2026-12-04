@@ -1,10 +1,11 @@
 {
   "domain": "presence_simulator",
   "name": "Presence Simulator",
+  "categories": ["helpers"],
   "codeowners": [],
   "config_flow": true,
   "documentation": "https://github.com/GEPEGE/presence_simulator",
   "iot_class": "calculated",
   "issue_tracker": "https://github.com/GEPEGE/presence_simulator/issues",
-  "version": "1.0.6"
+  "version": "1.1.0"
 }

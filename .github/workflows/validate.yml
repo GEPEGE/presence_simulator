@@ -3,8 +3,6 @@ name: Validate
 on:
   push:
   pull_request:
-  schedule:
-    - cron: "0 0 * * *"
   workflow_dispatch:
 
 permissions:
@@ -15,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: HACS validation
         uses: hacs/action@main
@@ -26,7 +24,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Hassfest validation
         run: >
@@ -34,3 +32,17 @@ jobs:
           -v "${{ github.workspace }}/custom_components:/github/workspace/custom_components:ro"
           ghcr.io/home-assistant/hassfest
           --integration-path /github/workspace/custom_components/presence_simulator
+
+  test-scheduler:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Compile integration
+        run: python -m compileall -q custom_components/presence_simulator
+      - name: Run isolated scheduler regression tests
+        run: python -m unittest discover -s tests -v

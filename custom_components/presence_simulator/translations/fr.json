@@ -4,81 +4,79 @@
     "step": {
       "user": {
         "title": "Presence Simulator",
-        "description": "Configurez les lumières utilisées pour la simulation de présence.",
+        "description": "Sélectionnez des lumières et interrupteurs pouvant être activés sans surveillance.",
         "data": {
           "name": "Nom",
-          "lights": "Lumières"
+          "lights": "Lumières et interrupteurs"
         },
         "data_description": {
-          "lights": "Sélectionnez les lumières que le simulateur pourra contrôler."
+          "lights": "Sélectionnez des lumières et interrupteurs pouvant être activés sans surveillance."
         }
       }
     },
     "abort": {
       "already_configured": "Presence Simulator est déjà configuré."
+    },
+    "error": {
+      "no_devices_selected": "Sélectionnez au moins un appareil."
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "Fenêtre d’activité",
-        "description": "Choisissez comment Presence Simulator détermine quand l’activité est autorisée.",
+        "title": "Fenêtres d’activité",
+        "description": "Choisissez le nombre de fenêtres quotidiennes (1–10).",
         "data": {
-          "activity_window_mode": "Mode de fenêtre d’activité"
-        }
-      },
-      "fixed": {
-        "title": "Plage horaire fixe",
-        "description": "Configurez la plage horaire quotidienne pendant laquelle la simulation de présence peut fonctionner.",
-        "data": {
-          "fixed_start_time": "Heure de début",
-          "fixed_end_time": "Heure de fin",
-          "fixed_weekdays": "Jours actifs"
-        },
-        "data_description": {
-          "fixed_start_time": "Heure à laquelle l’activité simulée peut commencer.",
-          "fixed_end_time": "Heure à laquelle l’activité simulée doit s’arrêter. Les plages passant par minuit sont prises en charge.",
-          "fixed_weekdays": "Sélectionnez les jours où cette fenêtre d’activité est activée."
-        }
-      },
-      "sun": {
-        "title": "Fenêtre basée sur le soleil",
-        "description": "Configurez la fenêtre d’activité par rapport au lever ou au coucher du soleil.",
-        "data": {
-          "sun_start_event": "Événement de début",
-          "sun_start_offset_minutes": "Décalage de début",
-          "sun_end_event": "Événement de fin",
-          "sun_end_offset_minutes": "Décalage de fin"
-        },
-        "data_description": {
-          "sun_start_event": "Choisissez le lever ou le coucher du soleil comme référence de début.",
-          "sun_start_offset_minutes": "Décalage en minutes. Les valeurs négatives commencent avant l’événement sélectionné.",
-          "sun_end_event": "Choisissez le lever ou le coucher du soleil comme référence de fin.",
-          "sun_end_offset_minutes": "Décalage en minutes. Les valeurs positives se terminent après l’événement sélectionné."
+          "window_count": "Nombre de fenêtres"
         }
       },
       "activity": {
         "title": "Comportement de la simulation",
-        "description": "Configurez les lumières et les durées d’activité aléatoires.",
         "data": {
-          "lights": "Lumières",
+          "lights": "Lumières et interrupteurs",
           "min_initial_delay_minutes": "Délai initial minimum",
           "max_initial_delay_minutes": "Délai initial maximum",
           "min_on_minutes": "Durée ON minimale",
           "max_on_minutes": "Durée ON maximale",
           "min_off_minutes": "Durée OFF minimale",
           "max_off_minutes": "Durée OFF maximale",
-          "max_simultaneous": "Nombre maximal de lumières simultanées"
+          "max_simultaneous": "Nombre maximal d’appareils simultanés"
         },
         "data_description": {
-          "lights": "Sélectionnez les lumières que Presence Simulator pourra contrôler.",
+          "lights": "Sélectionnez des lumières et interrupteurs pouvant être activés sans surveillance.",
           "min_initial_delay_minutes": "Délai minimum avant la première activité possible de chaque lumière à l’ouverture de la fenêtre.",
           "max_initial_delay_minutes": "Délai maximum avant la première activité possible de chaque lumière à l’ouverture de la fenêtre.",
           "min_on_minutes": "Durée minimale pendant laquelle une lumière simulée reste allumée.",
           "max_on_minutes": "Durée maximale pendant laquelle une lumière simulée reste allumée.",
           "min_off_minutes": "Temps d’attente minimum avant que cette lumière puisse redevenir active.",
-          "max_off_minutes": "Temps d’attente maximum avant que cette lumière puisse redevenir active.",
-          "max_simultaneous": "Nombre maximal de lumières simulées pouvant être allumées simultanément."
+          "max_off_minutes": "Temps d’attente maximum avant que cette lumière puisse redevenir active."
+        }
+      },
+      "window": {
+        "title": "Fenêtre {index} sur {count}",
+        "description": "Choisissez les types de début et de fin et les jours de début de la fenêtre.",
+        "data": {
+          "start_mode": "Type de début",
+          "end_mode": "Type de fin",
+          "weekdays": "Jours actifs"
+        }
+      },
+      "start": {
+        "title": "Début de la fenêtre {index}",
+        "description": "Configurez la limite horaire. Une plage aléatoire peut passer minuit.",
+        "data": {
+          "time": "Heure / heure au plus tôt",
+          "latest": "Heure au plus tard",
+          "offset": "Décalage (minutes)"
+        }
+      },
+      "end": {
+        "title": "Fin de la fenêtre {index}",
+        "description": "Configurez la limite horaire. Une plage aléatoire peut passer minuit.",
+        "data": {
+          "time": "Heure / heure au plus tôt",
+          "latest": "Heure au plus tard",
+          "offset": "Décalage (minutes)"
         }
       }
     },
@@ -86,7 +84,29 @@
       "min_on_greater_than_max": "La durée ON minimale ne peut pas être supérieure à la durée ON maximale.",
       "min_off_greater_than_max": "La durée OFF minimale ne peut pas être supérieure à la durée OFF maximale.",
       "min_initial_delay_greater_than_max": "Le délai initial minimum ne peut pas être supérieur au délai initial maximum.",
-      "no_weekdays_selected": "Sélectionnez au moins un jour de la semaine."
+      "no_weekdays_selected": "Sélectionnez au moins un jour de la semaine.",
+      "no_devices_selected": "Sélectionnez au moins un appareil."
+    }
+  },
+  "selector": {
+    "boundary_mode": {
+      "options": {
+        "fixed": "Heure fixe",
+        "sunrise": "Lever du soleil",
+        "sunset": "Coucher du soleil",
+        "random": "Heure aléatoire"
+      }
+    },
+    "weekdays": {
+      "options": {
+        "mon": "Lundi",
+        "tue": "Mardi",
+        "wed": "Mercredi",
+        "thu": "Jeudi",
+        "fri": "Vendredi",
+        "sat": "Samedi",
+        "sun": "Dimanche"
+      }
     }
   }
 }

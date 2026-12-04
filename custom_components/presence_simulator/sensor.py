@@ -120,4 +120,5 @@ class PresenceSimulatorStatusSensor(SensorEntity):
                 self._manager._simulated_lights_on
             ),
             "max_simultaneous": configured_max,
+            **self._manager.get_window_details(),
         }

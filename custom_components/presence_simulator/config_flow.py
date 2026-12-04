@@ -11,7 +11,8 @@ from homeassistant.config_entries import ConfigEntry, OptionsFlowWithReload
 from homeassistant.const import CONF_NAME
 from homeassistant.core import callback
 from homeassistant.data_entry_flow import FlowResult
-from homeassistant.helpers import selector
+from homeassistant.helpers import selector, entity_registry as er
+from .schedule import WINDOWS, MODES, get_windows
 
 from .const import (
     ACTIVITY_WINDOW_MODE_FIXED,
@@ -67,7 +68,10 @@ class PresenceSimulatorConfigFlow(
     ) -> FlowResult:
         """Handle initial setup."""
 
-        if user_input is not None:
+        errors = {}
+        if user_input is not None and not user_input[CONF_LIGHTS]:
+            errors["base"] = "no_devices_selected"
+        if user_input is not None and not errors:
             await self.async_set_unique_id("presence_simulator")
             self._abort_if_unique_id_configured()
 
@@ -84,7 +88,7 @@ class PresenceSimulatorConfigFlow(
                 ): selector.TextSelector(),
                 vol.Required(CONF_LIGHTS): selector.EntitySelector(
                     selector.EntitySelectorConfig(
-                        domain="light",
+                        domain=["light", "switch"],
                         multiple=True,
                     )
                 ),
@@ -94,6 +98,7 @@ class PresenceSimulatorConfigFlow(
         return self.async_show_form(
             step_id="user",
             data_schema=schema,
+            errors=errors,
         )
 
     @staticmethod
@@ -121,194 +126,81 @@ class PresenceSimulatorOptionsFlow(OptionsFlowWithReload):
 
         return self.config_entry.options.get(key, default)
 
-    async def async_step_init(
-        self,
-        user_input: dict[str, Any] | None = None,
-    ) -> FlowResult:
-        """Choose activity window mode."""
-
+    async def async_step_init(self, user_input=None) -> FlowResult:
+        """Choose the number of daily activity windows."""
         if user_input is not None:
-            self._pending_options.update(user_input)
+            self._count = int(user_input["window_count"])
+            self._old_windows = get_windows(self.config_entry.options)
+            self._windows = []
+            return await self.async_step_window()
+        return self.async_show_form(step_id="init", data_schema=vol.Schema({
+            vol.Required("window_count", default=len(get_windows(self.config_entry.options))):
+                selector.NumberSelector(selector.NumberSelectorConfig(min=1, max=10, step=1,
+                    mode=selector.NumberSelectorMode.BOX))
+        }))
 
-            if (
-                user_input[CONF_ACTIVITY_WINDOW_MODE]
-                == ACTIVITY_WINDOW_MODE_SUN
-            ):
-                return await self.async_step_sun()
-
-            return await self.async_step_fixed()
-
-        schema = vol.Schema(
-            {
-                vol.Required(
-                    CONF_ACTIVITY_WINDOW_MODE,
-                    default=self._current_value(
-                        CONF_ACTIVITY_WINDOW_MODE,
-                        DEFAULT_ACTIVITY_WINDOW_MODE,
-                    ),
-                ): selector.SelectSelector(
-                    selector.SelectSelectorConfig(
-                        options=[
-                            ACTIVITY_WINDOW_MODE_FIXED,
-                            ACTIVITY_WINDOW_MODE_SUN,
-                        ],
-                        mode=selector.SelectSelectorMode.DROPDOWN,
-                    )
-                ),
-            }
-        )
-
-        return self.async_show_form(
-            step_id="init",
-            data_schema=schema,
-        )
-
-    async def async_step_fixed(
-        self,
-        user_input: dict[str, Any] | None = None,
-    ) -> FlowResult:
-        """Configure fixed-time activity window."""
-
-        errors: dict[str, str] = {}
-
+    async def async_step_window(self, user_input=None) -> FlowResult:
+        """Choose independent boundary types and weekdays."""
+        index = len(self._windows)
+        old = self._old_windows[index] if index < len(self._old_windows) else {
+            "weekdays": DEFAULT_FIXED_WEEKDAYS,
+            "start": {"mode": "fixed", "time": DEFAULT_FIXED_START_TIME},
+            "end": {"mode": "fixed", "time": DEFAULT_FIXED_END_TIME},
+        }
+        self._old = old
+        errors = {}
         if user_input is not None:
-            if not user_input[CONF_FIXED_WEEKDAYS]:
-                errors["base"] = "no_weekdays_selected"
+            if user_input["weekdays"]:
+                self._window = {"weekdays": user_input["weekdays"],
+                                "start": {"mode": user_input["start_mode"]},
+                                "end": {"mode": user_input["end_mode"]}}
+                return await self.async_step_start()
+            errors["base"] = "no_weekdays_selected"
+        mode_selector = selector.SelectSelector(selector.SelectSelectorConfig(
+            options=MODES, translation_key="boundary_mode"))
+        return self.async_show_form(step_id="window", errors=errors,
+            description_placeholders={"index": str(index + 1), "count": str(self._count)},
+            data_schema=vol.Schema({
+                vol.Required("start_mode", default=old["start"]["mode"]): mode_selector,
+                vol.Required("end_mode", default=old["end"]["mode"]): mode_selector,
+                vol.Required("weekdays", default=old["weekdays"]):
+                    selector.SelectSelector(selector.SelectSelectorConfig(
+                        options=DEFAULT_FIXED_WEEKDAYS, multiple=True,
+                        translation_key="weekdays")),
+            }))
 
-            if not errors:
-                self._pending_options.update(user_input)
-                return await self.async_step_activity()
-
-        schema = vol.Schema(
-            {
-                vol.Required(
-                    CONF_FIXED_START_TIME,
-                    default=self._current_value(
-                        CONF_FIXED_START_TIME,
-                        DEFAULT_FIXED_START_TIME,
-                    ),
-                ): selector.TimeSelector(),
-
-                vol.Required(
-                    CONF_FIXED_END_TIME,
-                    default=self._current_value(
-                        CONF_FIXED_END_TIME,
-                        DEFAULT_FIXED_END_TIME,
-                    ),
-                ): selector.TimeSelector(),
-
-                vol.Required(
-                    CONF_FIXED_WEEKDAYS,
-                    default=self._current_value(
-                        CONF_FIXED_WEEKDAYS,
-                        DEFAULT_FIXED_WEEKDAYS,
-                    ),
-                ): selector.SelectSelector(
-                    selector.SelectSelectorConfig(
-                        options=[
-                            "mon",
-                            "tue",
-                            "wed",
-                            "thu",
-                            "fri",
-                            "sat",
-                            "sun",
-                        ],
-                        multiple=True,
-                        mode=selector.SelectSelectorMode.LIST,
-                    )
-                ),
-            }
-        )
-
-        return self.async_show_form(
-            step_id="fixed",
-            data_schema=schema,
-            errors=errors,
-        )
-
-    async def async_step_sun(
-        self,
-        user_input: dict[str, Any] | None = None,
-    ) -> FlowResult:
-        """Configure sun-based activity window."""
-
+    async def _boundary_step(self, side, user_input):
+        spec = self._window[side]
+        old = self._old[side]
         if user_input is not None:
-            self._pending_options.update(user_input)
+            spec.update(user_input)
+            if side == "start":
+                return await self.async_step_end()
+            self._windows.append(self._window)
+            if len(self._windows) < self._count:
+                return await self.async_step_window()
+            self._pending_options[WINDOWS] = self._windows
             return await self.async_step_activity()
+        fields = {}
+        if spec["mode"] in ("sunrise", "sunset"):
+            fields[vol.Required("offset", default=old.get("offset", 0))] = (
+                selector.NumberSelector(selector.NumberSelectorConfig(
+                    min=-360, max=360, step=1, mode=selector.NumberSelectorMode.BOX,
+                    unit_of_measurement="min")))
+        else:
+            fields[vol.Required("time", default=old.get("time",
+                DEFAULT_FIXED_START_TIME if side == "start" else DEFAULT_FIXED_END_TIME))] = selector.TimeSelector()
+            if spec["mode"] == "random":
+                fields[vol.Required("latest", default=old.get("latest",
+                    "20:00:00" if side == "start" else "09:00:00"))] = selector.TimeSelector()
+        return self.async_show_form(step_id=side, data_schema=vol.Schema(fields),
+            description_placeholders={"index": str(len(self._windows) + 1)})
 
-        schema = vol.Schema(
-            {
-                vol.Required(
-                    CONF_SUN_START_EVENT,
-                    default=self._current_value(
-                        CONF_SUN_START_EVENT,
-                        DEFAULT_SUN_START_EVENT,
-                    ),
-                ): selector.SelectSelector(
-                    selector.SelectSelectorConfig(
-                        options=[
-                            SUN_EVENT_SUNRISE,
-                            SUN_EVENT_SUNSET,
-                        ],
-                        mode=selector.SelectSelectorMode.DROPDOWN,
-                    )
-                ),
+    async def async_step_start(self, user_input=None) -> FlowResult:
+        return await self._boundary_step("start", user_input)
 
-                vol.Required(
-                    CONF_SUN_START_OFFSET_MINUTES,
-                    default=self._current_value(
-                        CONF_SUN_START_OFFSET_MINUTES,
-                        DEFAULT_SUN_START_OFFSET_MINUTES,
-                    ),
-                ): selector.NumberSelector(
-                    selector.NumberSelectorConfig(
-                        min=-360,
-                        max=360,
-                        step=1,
-                        mode=selector.NumberSelectorMode.BOX,
-                        unit_of_measurement="min",
-                    )
-                ),
-
-                vol.Required(
-                    CONF_SUN_END_EVENT,
-                    default=self._current_value(
-                        CONF_SUN_END_EVENT,
-                        DEFAULT_SUN_END_EVENT,
-                    ),
-                ): selector.SelectSelector(
-                    selector.SelectSelectorConfig(
-                        options=[
-                            SUN_EVENT_SUNRISE,
-                            SUN_EVENT_SUNSET,
-                        ],
-                        mode=selector.SelectSelectorMode.DROPDOWN,
-                    )
-                ),
-
-                vol.Required(
-                    CONF_SUN_END_OFFSET_MINUTES,
-                    default=self._current_value(
-                        CONF_SUN_END_OFFSET_MINUTES,
-                        DEFAULT_SUN_END_OFFSET_MINUTES,
-                    ),
-                ): selector.NumberSelector(
-                    selector.NumberSelectorConfig(
-                        min=-360,
-                        max=360,
-                        step=1,
-                        mode=selector.NumberSelectorMode.BOX,
-                        unit_of_measurement="min",
-                    )
-                ),
-            }
-        )
-
-        return self.async_show_form(
-            step_id="sun",
-            data_schema=schema,
-        )
+    async def async_step_end(self, user_input=None) -> FlowResult:
+        return await self._boundary_step("end", user_input)
 
     async def async_step_activity(
         self,
@@ -319,6 +211,8 @@ class PresenceSimulatorOptionsFlow(OptionsFlowWithReload):
         errors: dict[str, str] = {}
 
         if user_input is not None:
+            if not user_input[CONF_LIGHTS]:
+                errors["base"] = "no_devices_selected"
             if (
                 user_input[CONF_MIN_INITIAL_DELAY_MINUTES]
                 > user_input[CONF_MAX_INITIAL_DELAY_MINUTES]
@@ -342,10 +236,13 @@ class PresenceSimulatorOptionsFlow(OptionsFlowWithReload):
 
                 return self.async_create_entry(
                     title="",
-                    data=self._pending_options,
+                    data={**self.config_entry.options, **self._pending_options},
                 )
 
         original_lights = self.config_entry.data.get(CONF_LIGHTS, [])
+        own_switch = er.async_get(self.hass).async_get_entity_id(
+            "switch", DOMAIN, f"{self.config_entry.entry_id}_simulation")
+        excluded = [own_switch] if own_switch else []
 
         schema = vol.Schema(
             {
@@ -357,8 +254,9 @@ class PresenceSimulatorOptionsFlow(OptionsFlowWithReload):
                     ),
                 ): selector.EntitySelector(
                     selector.EntitySelectorConfig(
-                        domain="light",
+                        domain=["light", "switch"],
                         multiple=True,
+                        exclude_entities=excluded,
                     )
                 ),
 
